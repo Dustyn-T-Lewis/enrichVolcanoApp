@@ -1,0 +1,29 @@
+Package: enrichVolcanoApp
+Title: Shiny GUI for the enrichVolcano Package
+Version: 0.1.0
+Authors@R:
+    person("Dustyn", "Tubbs", , "dtlts14@gmail.com", role = c("aut", "cre"))
+Description: Optional graphical front-end for enrichVolcano. Accepts an
+    uploaded differential abundance table and an uploaded enrichment table,
+    renders the volcano-in-ring composite, and offers PDF and PNG
+    downloads. A "load YvO example" button reads the bundled fixtures from
+    the installed enrichVolcano package.
+License: MIT + file LICENSE
+Depends: R (>= 4.2)
+URL: https://github.com/Dustyn-T-Lewis/enrichVolcanoApp
+BugReports: https://github.com/Dustyn-T-Lewis/enrichVolcanoApp/issues
+Encoding: UTF-8
+Language: en-GB
+Roxygen: list(markdown = TRUE)
+Imports:
+    cli,
+    enrichVolcano (>= 0.3.0),
+    shiny
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.0.0
+Remotes:
+    Dustyn-T-Lewis/enrichVolcano

@@ -1,42 +1,73 @@
-# enrichVolcano interactive GUI. Launch with enrichVolcano::ev_app().
-# Tune input, databases, and thresholds, then render the volcano-in-ring live.
+# enrichVolcanoApp interactive GUI for enrichVolcano >= 0.3.0.
+#
+# Launch with enrichVolcanoApp::ev_app(). The app takes two tidy CSVs
+# (differential abundance + enrichment), maps column names, and renders
+# enrichVolcano::volcano_ring() live.
 
 library(shiny)
 library(enrichVolcano)
 
-reg <- tryCatch(list_databases(), error = function(e) NULL)
-db_choices <- if (!is.null(reg)) stats::setNames(reg$name, reg$display_name) else
-  c("Hallmark" = "hallmark", "Reactome" = "reactome", "GO BP" = "go_bp")
+palettes <- c("default", "viridis", "okabe")
+magnitudes <- c("neg_log_padj", "size")
+label_modes <- c("none", "top_per_direction", "by_significance", "by_genes")
 
-species_choices <- c("human", "mouse", "rat", "zebrafish", "fly", "yeast", "pig")
+example_path <- function(name) {
+  system.file("extdata", "examples", name, package = "enrichVolcano")
+}
+
+read_one <- function(path) {
+  utils::read.csv(path, check.names = FALSE, stringsAsFactors = FALSE)
+}
+
+read_csv_input <- function(input_value, example_name) {
+  if (isTRUE(input_value$use_example)) {
+    fp <- example_path(example_name)
+    validate(need(nzchar(fp), paste("Example", example_name, "not installed.")))
+    return(read_one(fp))
+  }
+  req(input_value$file)
+  read_one(input_value$file$datapath)
+}
 
 ui <- fluidPage(
-  titlePanel("enrichVolcano — volcano-in-ring builder"),
+  titlePanel("enrichVolcanoApp - volcano-in-ring builder"),
   sidebarLayout(
     sidebarPanel(
       width = 3,
-      radioButtons("source", "Data source",
-                   c("Bundled YvO example" = "example", "Upload CSV" = "upload")),
+      checkboxInput("use_example", "Load YvO example", value = TRUE),
       conditionalPanel(
-        "input.source == 'upload'",
-        fileInput("file", "Differential abundance CSV", accept = ".csv"),
-        helpText("Any limma / proteoDA / DEP / DESeq2 / edgeR / wide-suffix table.")
+        "!input.use_example",
+        fileInput("da_file", "Differential abundance CSV", accept = ".csv"),
+        fileInput("en_file", "Enrichment CSV", accept = ".csv")
       ),
       selectInput("contrast", "Contrast", choices = NULL),
-      selectInput("species", "Species", choices = species_choices),
-      selectizeInput("databases", "Databases", choices = db_choices,
-                     selected = c("hallmark", "reactome", "go_bp"),
-                     multiple = TRUE),
-      sliderInput("enrich_padj", "Pathway FDR cutoff", 0.01, 0.5, 0.05, 0.01),
-      sliderInput("max_terms", "Max pathways shown", 4, 25, 14, 1),
+      tags$hr(),
+      tags$strong("Column overrides (defaults: limma + fgsea)"),
       fluidRow(
-        column(6, numericInput("min_size", "Min set size", 15, 1, 500)),
-        column(6, numericInput("max_size", "Max set size", 500, 10, 5000))
+        column(6, textInput("gene_col", "gene_col", value = "gene")),
+        column(6, textInput("logfc_col", "logfc_col", value = "logFC"))
       ),
-      selectInput("p_method", "Volcano y-axis",
-                  c("pi-score (Eq.2)" = "pi_eq2", "pi-score (Eq.1)" = "pi_eq1",
-                    "raw p" = "raw_p", "adjusted p" = "adj_p")),
-      sliderInput("dedup_cutoff", "Jaccard dedup cutoff", 0.1, 0.9, 0.5, 0.05),
+      fluidRow(
+        column(6, textInput("pval_col", "pval_col", value = "P.Value")),
+        column(6, textInput("padj_col", "padj_col", value = "padj"))
+      ),
+      fluidRow(
+        column(6, textInput("term_col", "term_col", value = "pathway")),
+        column(6, textInput("nes_col", "nes_col", value = "NES"))
+      ),
+      fluidRow(
+        column(6, textInput("size_col", "size_col", value = "size")),
+        column(6, textInput("genes_col", "genes_col (auto if blank)",
+          value = ""
+        ))
+      ),
+      tags$hr(),
+      selectInput("magnitude", "Arc thickness encoding", magnitudes),
+      selectInput("palette", "Palette", palettes),
+      selectInput("label_mode", "Volcano labels", label_modes),
+      numericInput("label_n", "label_n", value = 5, min = 0, max = 30),
+      sliderInput("p_threshold", "p threshold", 0.001, 0.2, 0.05, 0.005),
+      tags$hr(),
       actionButton("build", "Build figure", class = "btn-primary"),
       tags$hr(),
       downloadButton("dl_pdf", "Download PDF"),
@@ -45,8 +76,9 @@ ui <- fluidPage(
     mainPanel(
       width = 9,
       tabsetPanel(
-        tabPanel("Figure", plotOutput("plot", height = "640px")),
-        tabPanel("Enriched pathways", tableOutput("tbl")),
+        tabPanel("Figure", plotOutput("plot", height = "680px")),
+        tabPanel("Enrichment", tableOutput("enrich_tbl")),
+        tabPanel("DA", tableOutput("da_tbl")),
         tabPanel("Input summary", verbatimTextOutput("summary"))
       )
     )
@@ -54,80 +86,111 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
-
-  raw_data <- reactive({
-    if (input$source == "example") {
-      fp <- system.file("extdata", "examples", "yvo_tidy.rds",
-                        package = "enrichVolcano")
-      validate(need(nzchar(fp), "Bundled example not found."))
-      readRDS(fp)
-    } else {
-      req(input$file)
-      utils::read.csv(input$file$datapath, check.names = FALSE,
-                      stringsAsFactors = FALSE)
-    }
-  })
-
-  validated <- reactive({
-    d <- raw_data()
-    tryCatch(ev_validate(d),
-             error = function(e) {
-               validate(need(FALSE, paste("Could not read input:",
-                                           conditionMessage(e))))
-             })
-  })
-
-  observeEvent(validated(), {
-    ctrs <- unique(validated()$contrast)
-    updateSelectInput(session, "contrast", choices = ctrs, selected = ctrs[1])
-  })
-
-  output$summary <- renderText({
-    v <- validated()
-    paste0(
-      "Detected format: ", attr(v, "ev_source"), "\n",
-      "Proteins: ", length(unique(v$gene)), "\n",
-      "Contrasts: ", length(unique(v$contrast)), "\n  ",
-      paste(unique(v$contrast), collapse = "\n  ")
+  da_raw <- reactive({
+    read_csv_input(
+      list(use_example = input$use_example, file = input$da_file),
+      "yvo_da.csv"
     )
   })
 
+  en_raw <- reactive({
+    read_csv_input(
+      list(use_example = input$use_example, file = input$en_file),
+      "yvo_enrichment.csv"
+    )
+  })
+
+  observeEvent(da_raw(), {
+    cn <- if ("contrast" %in% names(da_raw())) {
+      unique(da_raw()$contrast)
+    } else {
+      "(no contrast column)"
+    }
+    updateSelectInput(session, "contrast", choices = cn, selected = cn[1])
+  })
+
+  slice_to_contrast <- function(d) {
+    if ("contrast" %in% names(d) && nzchar(input$contrast %||% "")) {
+      d[d$contrast == input$contrast, , drop = FALSE]
+    } else {
+      d
+    }
+  }
+
+  da_slice <- reactive({
+    d <- slice_to_contrast(da_raw())
+    needs_padj <- input$padj_col == "padj" && !"padj" %in% names(d)
+    if (needs_padj && "adj.P.Val" %in% names(d)) {
+      names(d)[names(d) == "adj.P.Val"] <- "padj"
+    }
+    d
+  })
+
+  en_slice <- reactive({
+    slice_to_contrast(en_raw())
+  })
+
+  output$summary <- renderText({
+    da <- da_raw()
+    en <- en_raw()
+    da_cols <- paste(names(da), collapse = ", ")
+    en_cols <- paste(names(en), collapse = ", ")
+    paste0(
+      "DA rows:      ", nrow(da), "  cols: ", da_cols, "\n",
+      "Enrich rows:  ", nrow(en), "  cols: ", en_cols, "\n",
+      "Contrasts:    ", paste(unique(da$contrast), collapse = ", ")
+    )
+  })
+
+  output$da_tbl <- renderTable(utils::head(da_slice(), 50))
+  output$enrich_tbl <- renderTable(utils::head(en_slice(), 50))
+
   result <- eventReactive(input$build, {
-    req(input$contrast, length(input$databases) > 0)
-    withProgress(message = "Running enrichment...", {
-      enrich_volcano(
-        raw_data(), contrast = input$contrast, species = input$species,
-        databases = input$databases, p_method = input$p_method,
-        enrich_mode = "fgsea", enrich_padj = input$enrich_padj,
-        dedup = list(method = "jaccard", cutoff = input$dedup_cutoff,
-                     scope = "within_db"),
-        ring = list(max_terms = input$max_terms)
-      )
+    req(da_slice(), en_slice())
+    th <- volcano_ring_theme(palette = input$palette)
+    args <- list(
+      volc_df = da_slice(),
+      enrich_df = en_slice(),
+      gene_col = input$gene_col,
+      logfc_col = input$logfc_col,
+      pval_col = input$pval_col,
+      padj_col = input$padj_col,
+      term_col = input$term_col,
+      nes_col = input$nes_col,
+      size_col = input$size_col,
+      magnitude = input$magnitude,
+      p_threshold = input$p_threshold,
+      label_mode = input$label_mode,
+      label_n = input$label_n,
+      theme = th,
+      title = input$contrast
+    )
+    if (nzchar(input$genes_col)) args$genes_col <- input$genes_col
+    withProgress(message = "Drawing the composite ...", {
+      do.call(volcano_ring, args)
     })
   })
 
-  output$plot <- renderPlot({
-    print(result())
-  }, res = 96)
-
-  output$tbl <- renderTable({
-    enr <- attr(result(), "ev_data")$enrichment
-    req(nrow(enr) > 0)
-    enr <- enr[order(enr$padj), c("database", "pathway", "NES", "padj", "size")]
-    utils::head(enr, 40)
-  })
+  output$plot <- renderPlot(
+    {
+      print(result())
+    },
+    res = 96
+  )
 
   out_plot <- function(file, device, w = 9, h = 9) {
     ggplot2::ggsave(file, result(), device = device, width = w, height = h)
   }
   output$dl_pdf <- downloadHandler(
     filename = function() paste0("volcano_ring_", input$contrast, ".pdf"),
-    content = function(file) out_plot(file, "pdf")
+    content  = function(file) out_plot(file, "pdf")
   )
   output$dl_png <- downloadHandler(
     filename = function() paste0("volcano_ring_", input$contrast, ".png"),
-    content = function(file) out_plot(file, "png")
+    content  = function(file) out_plot(file, "png")
   )
 }
+
+`%||%` <- function(x, y) if (is.null(x) || !nzchar(x)) y else x
 
 shinyApp(ui, server)
