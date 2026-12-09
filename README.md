@@ -1,19 +1,18 @@
 # enrichVolcanoApp
 
-The optional Shiny GUI for [`enrichVolcano`](https://github.com/Dustyn-T-Lewis/enrichVolcano).
-
-`enrichVolcano` v0.3.0 is plotting-only — bring your own tidy
-differential-abundance (DA) table and your own tidy enrichment table.
-This package is the point-and-click version of that: upload two CSVs,
-map the columns, draw the volcano-in-ring composite, download the figure.
+A Shiny front end for
+[`enrichVolcano`](https://github.com/Dustyn-T-Lewis/enrichVolcano): upload two
+tables, look at three plots, download the one you want.
 
 ## Install
 
 ```r
 # install.packages("remotes")
-remotes::install_github("Dustyn-T-Lewis/enrichVolcano")     # >= 0.3.0
+remotes::install_github("Dustyn-T-Lewis/enrichVolcano@v3.0.1")
 remotes::install_github("Dustyn-T-Lewis/enrichVolcanoApp")
 ```
+
+The app needs enrichVolcano 3.0.1 or later.
 
 ## Launch
 
@@ -21,26 +20,35 @@ remotes::install_github("Dustyn-T-Lewis/enrichVolcanoApp")
 enrichVolcanoApp::ev_app()
 ```
 
-The app opens in your browser. By default it loads the bundled YvO
-example from the installed `enrichVolcano`; uncheck "Load YvO example"
-to upload your own CSVs.
+It opens in your browser on the YvO example. Untick "Load the YvO example" to
+upload your own tables.
 
-## What it does
+## What it takes
 
-- Reads a DA CSV and an enrichment CSV (or the YvO example) and offers
-  every column-naming argument from `volcano_ring()` in the sidebar.
-- Slices to a single contrast and renders `volcano_ring()` live.
-- Lets you swap palette (`default` / `viridis` / `okabe`), arc-thickness
-  encoding (`neg_log_padj` / `size`), label mode, and the p-threshold.
-- Downloads PDF and PNG at the right size for journal figures.
+| Table | Read as it is from |
+|---|---|
+| Differential abundance CSV | limma, limpa, proteoDA, MSstats |
+| Enrichment CSV | fgsea, fry, mroast, clusterProfiler `GSEA()` |
+
+Each table needs a `contrast` column. For any other layout, open "My columns
+have other names" and type them in; an enrichment table then needs at least a
+term, a score and an adjusted P value.
+
+## What it draws
+
+| Tab | Plot | Needs |
+|---|---|---|
+| Ring | `plot_volcano_ring()`: one contrast's proteins inside its enriched terms | one contrast in both tables |
+| Scatter | `plot_scatter()`: two contrasts' term scores against each other | two contrasts |
+| Dot matrix | `plot_dot_matrix()`: terms by contrasts | one contrast or more |
+
+"Download this plot" saves the open tab as a PDF with embedded fonts.
 
 ## What it does not do
 
-It does not compute enrichment. Run that upstream with `fgsea`,
-`clusterProfiler`, `enrichR`, or whatever fits your study, then load the
-result here. See `vignette("input-contract", package = "enrichVolcano")`
-for the supported column conventions and a limma / DESeq2 / edgeR / DEP
-cross-walk.
+It does not compute enrichment. Run `enrichVolcano::run_enrichment()` or your
+own tool first, then load the result here. `vignette("enrichVolcano", package =
+"enrichVolcano")` covers both.
 
 ## License
 
