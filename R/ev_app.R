@@ -1,9 +1,9 @@
 #' Launch the enrichVolcano Shiny GUI
 #'
 #' Opens a small Shiny app that takes a differential abundance table and an
-#' enrichment table (uploaded or read from the installed `enrichVolcano`
-#' example fixtures) and renders `enrichVolcano::volcano_ring()`. The full
-#' v0.3.0 column-mapping contract is exposed in the sidebar.
+#' enrichment table, uploaded or from the YvO example in `enrichVolcano`, and
+#' draws [enrichVolcano::plot_volcano_ring()], [enrichVolcano::plot_scatter()]
+#' and [enrichVolcano::plot_dot_matrix()].
 #'
 #' @param ... Forwarded to [shiny::runApp()] (`launch.browser`, `port`, ...).
 #' @return Invisibly `NULL`; called for the side effect.
@@ -20,8 +20,8 @@ ev_app <- function(...) {
   if (!requireNamespace("enrichVolcano", quietly = TRUE)) {
     repo <- "Dustyn-T-Lewis/enrichVolcano"
     cli::cli_abort(
-      c("The {.pkg enrichVolcano} package (>= 0.3.0) is required.",
-        i = paste0("Install with remotes::install_github('", repo, "').")
+      c("The {.pkg enrichVolcano} package (>= 3.0.0) is required.",
+        i = paste0("Install with remotes::install_github('", repo, "@v3.0.0').")
       ),
       class = "enrichVolcanoApp_dep_missing"
     )

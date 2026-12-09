@@ -14,7 +14,7 @@ Invisibly \code{NULL}; called for the side effect.
 }
 \description{
 Opens a small Shiny app that takes a differential abundance table and an
-enrichment table (uploaded or read from the installed \code{enrichVolcano}
-example fixtures) and renders \code{enrichVolcano::volcano_ring()}. The full
-v0.3.0 column-mapping contract is exposed in the sidebar.
+enrichment table, uploaded or from the YvO example in \code{enrichVolcano}, and
+draws \code{\link[enrichVolcano:plot_volcano_ring]{enrichVolcano::plot_volcano_ring()}}, \code{\link[enrichVolcano:plot_scatter]{enrichVolcano::plot_scatter()}}
+and \code{\link[enrichVolcano:plot_dot_matrix]{enrichVolcano::plot_dot_matrix()}}.
 }
