@@ -17,7 +17,7 @@ Language: en-GB
 Roxygen: list(markdown = TRUE)
 Imports:
     cli,
-    enrichVolcano (>= 3.0.0),
+    enrichVolcano (>= 3.0.1),
     shiny
 Suggests:
     testthat (>= 3.0.0),
@@ -25,4 +25,4 @@ Suggests:
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.2
 Remotes:
-    Dustyn-T-Lewis/enrichVolcano@v3.0.0
+    Dustyn-T-Lewis/enrichVolcano@v3.0.1

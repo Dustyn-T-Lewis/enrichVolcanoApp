@@ -1,6 +1,6 @@
 # enrichVolcanoApp 0.2.0
 
-* Works with enrichVolcano 3.0.0, and needs it. The app had been written for
+* Works with enrichVolcano 3.0, and needs 3.0.1 or later. The app had been written for
   0.3.0 and no longer started against anything newer.
 * Three plots, one tab each: the volcano ring, the contrast scatter and the dot
   matrix.

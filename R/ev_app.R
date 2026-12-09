@@ -20,8 +20,8 @@ ev_app <- function(...) {
   if (!requireNamespace("enrichVolcano", quietly = TRUE)) {
     repo <- "Dustyn-T-Lewis/enrichVolcano"
     cli::cli_abort(
-      c("The {.pkg enrichVolcano} package (>= 3.0.0) is required.",
-        i = paste0("Install with remotes::install_github('", repo, "@v3.0.0').")
+      c("The {.pkg enrichVolcano} package (>= 3.0.1) is required.",
+        i = paste0("Install with remotes::install_github('", repo, "@v3.0.1').")
       ),
       class = "enrichVolcanoApp_dep_missing"
     )
