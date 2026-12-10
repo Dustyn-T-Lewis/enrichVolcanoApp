@@ -1,6 +1,6 @@
 Package: enrichVolcanoApp
 Title: Shiny GUI for the enrichVolcano Package
-Version: 0.2.0
+Version: 0.2.1
 Authors@R:
     person("Dustyn", "Tubbs", , "dtlts14@gmail.com", role = c("aut", "cre"))
 Description: Optional graphical front-end for enrichVolcano. Takes an
@@ -17,7 +17,7 @@ Language: en-GB
 Roxygen: list(markdown = TRUE)
 Imports:
     cli,
-    enrichVolcano (>= 3.0.1),
+    enrichVolcano (>= 3.1.0),
     shiny
 Suggests:
     testthat (>= 3.0.0),
@@ -25,4 +25,4 @@ Suggests:
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.2
 Remotes:
-    Dustyn-T-Lewis/enrichVolcano@v3.0.1
+    Dustyn-T-Lewis/enrichVolcano@v3.1.0
