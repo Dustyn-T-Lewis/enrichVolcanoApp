@@ -1,3 +1,8 @@
+# enrichVolcanoApp 0.2.1
+
+* Needs enrichVolcano 3.1.0, for its new dot matrix: tinted row groups, names
+  on the left, and keys beside the count bars.
+
 # enrichVolcanoApp 0.2.0
 
 * Works with enrichVolcano 3.0, and needs 3.0.1 or later. The app had been written for

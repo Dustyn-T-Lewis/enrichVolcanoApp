@@ -8,11 +8,11 @@ tables, look at three plots, download the one you want.
 
 ```r
 # install.packages("remotes")
-remotes::install_github("Dustyn-T-Lewis/enrichVolcano@v3.0.1")
+remotes::install_github("Dustyn-T-Lewis/enrichVolcano@v3.1.0")
 remotes::install_github("Dustyn-T-Lewis/enrichVolcanoApp")
 ```
 
-The app needs enrichVolcano 3.0.1 or later.
+The app needs enrichVolcano 3.1.0 or later.
 
 ## Launch
 
