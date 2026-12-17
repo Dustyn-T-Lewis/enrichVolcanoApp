@@ -1,3 +1,8 @@
+# enrichVolcanoApp 0.2.2
+
+* Needs enrichVolcano 3.2.0, whose dot matrix colours each contrast's name and
+  group box, and whose errors name the function that was called.
+
 # enrichVolcanoApp 0.2.1
 
 * Needs enrichVolcano 3.1.0, for its new dot matrix: tinted row groups, names
